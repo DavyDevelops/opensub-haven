@@ -6,6 +6,7 @@ import {
   resolveStatusFromExpiry,
   signWebhookPayload,
   EVENT_TYPES,
+  toJobId,
 } from "@opensub-haven/shared";
 import { prisma } from "../lib/prisma.js";
 import { logger } from "../lib/logger.js";
@@ -107,7 +108,7 @@ export async function processDeliverWebhook(
               attemptCount: nextAttempt,
               endpointId: endpoint.id,
             },
-            { delay, jobId: `${event.id}:${endpoint.id}:${nextAttempt}` },
+            { delay, jobId: toJobId(event.id, endpoint.id, nextAttempt) },
           );
           await queue.close();
         }
@@ -165,7 +166,7 @@ export async function processExpireSubscriptions(): Promise<void> {
     await queue.add(
       "deliver",
       { eventId: event.id, appId: sub.appId, attemptCount: 0 },
-      { jobId: `${event.id}:expire:0` },
+      { jobId: toJobId(event.id, "expire", 0) },
     );
     await queue.close();
   }

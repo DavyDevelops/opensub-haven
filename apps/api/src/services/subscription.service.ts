@@ -1,6 +1,7 @@
 import {
   EVENT_TYPES,
   transition,
+  toJobId,
   type AppleVerifier,
   type GoogleVerifier,
   DefaultAppleVerifier,
@@ -170,7 +171,7 @@ export class SubscriptionService {
     await deliverWebhookQueue().add(
       "deliver",
       { eventId: event.id, appId: params.appId, attemptCount: 0 },
-      { jobId: `${event.id}:0` },
+      { jobId: toJobId(event.id, 0) },
     );
 
     return subscription;

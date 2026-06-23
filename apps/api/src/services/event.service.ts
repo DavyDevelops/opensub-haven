@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { deliverWebhookQueue } from "../lib/queues.js";
+import { toJobId } from "@opensub-haven/shared";
 import { AppError } from "../middleware/error.js";
 
 export class EventService {
@@ -29,7 +30,7 @@ export class EventService {
     await deliverWebhookQueue().add(
       "deliver",
       { eventId: event.id, appId, attemptCount: 0 },
-      { jobId: `${event.id}:replay:${Date.now()}` },
+      { jobId: toJobId(event.id, "replay", Date.now()) },
     );
     return { eventId: event.id, status: "queued" };
   }
