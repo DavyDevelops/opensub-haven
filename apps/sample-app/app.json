@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "OpenSub Sample",
+    "slug": "opensub-sample",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "opensubsample",
+    "android": {
+      "package": "dev.opensubhaven.sample"
+    },
+    "ios": {
+      "bundleIdentifier": "dev.opensubhaven.sample"
+    }
+  }
+}

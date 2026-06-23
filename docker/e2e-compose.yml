@@ -1,0 +1,67 @@
+# E2E backend stack for Maestro mobile tests.
+# Usage: npm run e2e:up
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: opensub
+      POSTGRES_PASSWORD: opensub
+      POSTGRES_DB: opensub_haven_e2e
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opensub -d opensub_haven_e2e"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: api
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://opensub:opensub@postgres:5432/opensub_haven_e2e
+      REDIS_URL: redis://redis:6379
+      PORT: 3000
+      NODE_ENV: production
+      E2E_MOCK_STORES: "true"
+    command: >
+      sh -c "npx prisma db push --skip-generate &&
+             npx tsx prisma/seed-e2e.ts &&
+             node apps/api/dist/index.js"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: worker
+    environment:
+      DATABASE_URL: postgresql://opensub:opensub@postgres:5432/opensub_haven_e2e
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+      E2E_MOCK_STORES: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started

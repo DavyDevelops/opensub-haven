@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Platform {
+  IOS
+  ANDROID
+  WEB
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  RENEWED
+  CANCELLED
+  EXPIRED
+  GRACE_PERIOD
+}
+
+enum PlanTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model App {
+  id        String   @id @default(cuid())
+  name      String
+  apiKey    String   @unique
+  planTier  PlanTier @default(FREE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products          Product[]
+  subscriptions     Subscription[]
+  events            Event[]
+  webhookEndpoints  WebhookEndpoint[]
+  apiKeys           ApiKey[]
+  usageRecords      UsageRecord[]
+  users             User[]
+}
+
+model User {
+  id         String   @id @default(cuid())
+  appId      String
+  externalId String?
+  email      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  app           App            @relation(fields: [appId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+
+  @@unique([appId, externalId])
+  @@index([appId])
+}
+
+model Product {
+  id         String   @id @default(cuid())
+  appId      String
+  name       String
+  identifier String
+  platform   Platform
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  app           App            @relation(fields: [appId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+
+  @@unique([appId, identifier, platform])
+  @@index([appId])
+}
+
+model Subscription {
+  id            String             @id @default(cuid())
+  userId        String
+  appId         String
+  productId     String
+  status        SubscriptionStatus @default(PENDING)
+  platform      Platform
+  originalTxId  String?
+  purchaseToken String?
+  startedAt     DateTime           @default(now())
+  expiresAt     DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  app     App     @relation(fields: [appId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([appId, userId])
+  @@index([originalTxId])
+  @@index([purchaseToken])
+  @@index([status, expiresAt])
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  appId     String
+  type      String
+  payload   Json
+  createdAt DateTime @default(now())
+
+  app                App                      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  deliveryAttempts   WebhookDeliveryAttempt[]
+  dlqEntries         WebhookDLQ[]
+
+  @@index([appId, createdAt])
+}
+
+model WebhookEndpoint {
+  id        String   @id @default(cuid())
+  appId     String
+  url       String
+  secret    String
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  app App @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@index([appId])
+}
+
+model WebhookDeliveryAttempt {
+  id           String                @id @default(cuid())
+  eventId      String
+  url          String
+  status       WebhookDeliveryStatus @default(PENDING)
+  attemptCount Int                   @default(0)
+  responseCode Int?
+  latencyMs    Int?
+  createdAt    DateTime              @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
+
+model WebhookDLQ {
+  id        String   @id @default(cuid())
+  eventId   String
+  reason    String
+  payload   Json
+  createdAt DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
+
+model ApiKey {
+  id        String    @id @default(cuid())
+  appId     String
+  key       String    @unique
+  name      String
+  planTier  PlanTier  @default(FREE)
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  app App @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@index([appId])
+}
+
+model UsageRecord {
+  id        String   @id @default(cuid())
+  appId     String
+  apiKeyId  String?
+  endpoint  String
+  method    String
+  status    Int
+  createdAt DateTime @default(now())
+
+  app App @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@index([appId, createdAt])
+}

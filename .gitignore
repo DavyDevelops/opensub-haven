@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.turbo/
+coverage/
+.env
+.env.local
+*.log
+.DS_Store
+.idea/
+.vscode/
+apps/sample-app/.env
+apps/sample-app/.env.e2e.generated

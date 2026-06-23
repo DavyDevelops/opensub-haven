@@ -1,0 +1,11 @@
+---
+- assertVisible:
+    id: "home-screen"
+- tapOn:
+    id: "check-api-button"
+- extendedWaitUntil:
+    visible:
+      id: "api-status"
+    timeout: 10000
+- assertNotVisible:
+    text: "ERROR"

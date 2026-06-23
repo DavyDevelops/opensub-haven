@@ -1,0 +1,21 @@
+appId: dev.opensubhaven.sample
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/wait-for-api.yaml
+- assertVisible:
+    id: "home-screen"
+- assertVisible:
+    id: "api-status"
+- tapOn:
+    id: "sync-ios-button"
+- extendedWaitUntil:
+    visible:
+      id: "entitlement-pro"
+    timeout: 15000
+- assertVisible:
+    text: "Active"
+- tapOn:
+    id: "refresh-entitlements-button"
+- assertVisible:
+    id: "entitlement-pro"

@@ -1,0 +1,259 @@
+openapi: 3.0.3
+info:
+  title: OpenSub Haven API
+  version: 0.1.0
+  description: Self-hosted subscription management platform API
+
+servers:
+  - url: http://localhost:3000
+    description: Local development
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        "200":
+          description: Service healthy
+
+  /v1/apps:
+    post:
+      summary: Create app
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                planTier:
+                  type: string
+                  enum: [FREE, PRO, ENTERPRISE]
+      responses:
+        "201":
+          description: App created with API key
+
+  /v1/apps/{id}:
+    get:
+      summary: Get app by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: App details
+
+  /v1/users:
+    post:
+      summary: Create user
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                externalId:
+                  type: string
+                email:
+                  type: string
+      responses:
+        "201":
+          description: User created
+
+  /v1/products:
+    post:
+      summary: Create product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, identifier, platform]
+              properties:
+                name:
+                  type: string
+                identifier:
+                  type: string
+                platform:
+                  type: string
+                  enum: [IOS, ANDROID, WEB]
+      responses:
+        "201":
+          description: Product created
+    get:
+      summary: List products
+      parameters:
+        - name: platform
+          in: query
+          schema:
+            type: string
+            enum: [IOS, ANDROID, WEB]
+      responses:
+        "200":
+          description: Product list
+
+  /v1/subscriptions/{userId}:
+    get:
+      summary: List subscriptions for user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Subscription list
+
+  /v1/apple/verify:
+    post:
+      summary: Verify Apple receipt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, productId, receipt]
+              properties:
+                userId:
+                  type: string
+                productId:
+                  type: string
+                receipt:
+                  type: string
+      responses:
+        "200":
+          description: Verified subscription
+
+  /v1/google/verify:
+    post:
+      summary: Verify Google purchase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, productId, purchaseToken, packageName]
+              properties:
+                userId:
+                  type: string
+                productId:
+                  type: string
+                purchaseToken:
+                  type: string
+                packageName:
+                  type: string
+      responses:
+        "200":
+          description: Verified subscription
+
+  /v1/webhooks:
+    post:
+      summary: Register webhook endpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, secret]
+              properties:
+                url:
+                  type: string
+                  format: uri
+                secret:
+                  type: string
+                enabled:
+                  type: boolean
+      responses:
+        "201":
+          description: Webhook registered
+
+  /v1/webhooks/events/{id}/replay:
+    post:
+      summary: Replay webhook event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Event queued for delivery
+
+  /v1/keys:
+    get:
+      summary: List API keys
+      responses:
+        "200":
+          description: API key list
+    post:
+      summary: Create API key
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                planTier:
+                  type: string
+                  enum: [FREE, PRO, ENTERPRISE]
+      responses:
+        "201":
+          description: API key created
+
+  /v1/keys/{id}:
+    delete:
+      summary: Revoke API key
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: API key revoked
+
+  /v1/usage:
+    get:
+      summary: Get API usage
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Usage statistics
